@@ -1,7 +1,6 @@
 #ifndef MQTT_CLIENT_H
 #define MQTT_CLIENT_H
 
-#include <stdbool.h>
 #include "esp_err.h"
 #include "secrets.h"
 

@@ -10,6 +10,7 @@ idf_component_register(
         "Peripheral/display_tft.c"
         "Peripheral/ds3231.c"
         "Peripheral/ky_006.c"
+        "Peripheral/relay.c"
         "UI/font5x7.c"
         "UI/ui_menu.c"
     INCLUDE_DIRS 

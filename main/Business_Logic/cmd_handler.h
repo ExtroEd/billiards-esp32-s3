@@ -1,8 +1,6 @@
 #ifndef CMD_HANDLER_H
 #define CMD_HANDLER_H
 
-#include <stddef.h>
-
 /**
  * @brief Инициализация очереди и задачи-воркера для обработки MQTT/Telegram команд
  */

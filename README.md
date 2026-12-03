@@ -79,10 +79,9 @@ The system handles real-time game timers, hardware relay switching for table ill
 ├── main/
 │   ├── Business_Logic/       # System state management, command dispatcher
 │   ├── Networking_Services/  # MQTT client, Wi-Fi manager, Telegram bot interface, Web server
-│   ├── Peripheral/           # DS3231 RTC, 7-segment & TFT displays, Buzzer (KY-006), Encoders
+│   ├── Peripheral/           # DS3231 RTC, 7-segment & TFT displays, Buzzer (KY-006)
 │   ├── UI/                   # Menu renderer, custom fonts
 │   └── main.c                # Entry point
-├── web/                      # Embedded HTML assets
 ├── partitions.csv            # Custom flash partition table
 └── CMakeLists.txt            # ESP-IDF component registry & build config
 

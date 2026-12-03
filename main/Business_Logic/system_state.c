@@ -6,6 +6,7 @@
 #include "Peripheral/display_7seg.h"
 #include "Peripheral/ds3231.h"
 #include "Peripheral/ky_006.h"
+#include "Peripheral/relay.h" // Подключаем наш новый модуль реле
 
 #include <stdio.h>
 #include <time.h>
@@ -16,7 +17,6 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
-#include "driver/gpio.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
 #include "nvs.h"
@@ -98,11 +98,10 @@ static void update_relay_state_unlocked(void) {
     if (g_remaining_seconds > 0) {
         if (!g_relay_state) {
             g_relay_state = true;
-            gpio_set_level(RELAY_GPIO_PIN, 1);
+            relay_set_state(true); // Используем модуль реле
             ESP_LOGI(TAG_SYS, "РЕЛЕ ВКЛЮЧЕНО! Оставшееся время: %d сек.", g_remaining_seconds);
         }
     } else {
-        // Внутри update_relay_state_unlocked() при выключении реле по окончании времени:
         if (g_relay_state) {
             g_relay_state = false;
             g_balance = 0;
@@ -111,20 +110,19 @@ static void update_relay_state_unlocked(void) {
             if (s_ds3231_dev) {
                 ds3231_write_rem_seconds(s_ds3231_dev, 0);
             }
-            gpio_set_level(RELAY_GPIO_PIN, 0);
+            relay_set_state(false); // Используем модуль реле
             ESP_LOGW(TAG_SYS, "Время истекло. РЕЛЕ ВЫКЛЮЧЕНО!");
 
-            // Отправляем в MQTT статус успешного завершения сессии
             char payload[64];
             snprintf(payload, sizeof(payload), "{\"event\":\"SESSION_EXPIRED\",\"tableNum\":%d}", TABLE_NUMBER);
-            mqtt_app_publish_status(payload); // или отправка в статус-топик стола
+            mqtt_app_publish_status(payload);
         }
     }
 }
 
 static void timer_countdown_task(void *pvParameters) {
     uint32_t ms_accumulator = 0;
-    const uint32_t step_ms = 150; // Скорость анимации змейки = 150 мс
+    const uint32_t step_ms = 150; 
     bool snake_was_active = false;
 
     while (1) {
@@ -133,7 +131,6 @@ static void timer_countdown_task(void *pvParameters) {
 
         if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(50)) == pdTRUE) {
             
-            // 1. АНИМАЦИЯ ЗМЕЙКИ (Только когда реле выключено и есть Wi-Fi + MQTT)
             if (!g_relay_state) {
                 bool network_ok = wifi_app_is_connected() && mqtt_app_is_connected();
 
@@ -148,14 +145,12 @@ static void timer_countdown_task(void *pvParameters) {
                 }
             }
 
-            // 2. ОБРАБОТКА 1 СЕКУНДЫ (ровно раз в 1000 мс)
             if (ms_accumulator >= 1000) {
                 ms_accumulator -= 1000;
 
                 if (g_relay_state && g_remaining_seconds > 0) {
                     g_remaining_seconds--;
 
-                    // 🔔 ЕСЛИ ОСТАЛОСЬ РОВНО 60 СЕКУНД (1 МИНУТА) - ИГРАЕМ МЕЛОДИЮ
                     if (g_remaining_seconds == 60) {
                         s_warning_played = true;
                         ky_006_play_warning_melody();
@@ -195,22 +190,14 @@ void system_state_init(i2c_master_dev_handle_t ds3231_dev) {
 
     g_state_mutex = xSemaphoreCreateMutex();
 
-    // Инициализируем обработчик MQTT/Telegram команд
     cmd_handler_init();
 
     g_balance = 0;
     g_remaining_seconds = 0;
     g_relay_state = false;
 
-    gpio_config_t io_conf = {
-        .pin_bit_mask = (1ULL << RELAY_GPIO_PIN),
-        .mode = GPIO_MODE_OUTPUT,
-        .pull_up_en = GPIO_PULLUP_DISABLE,
-        .pull_down_en = GPIO_PULLDOWN_ENABLE,
-        .intr_type = GPIO_INTR_DISABLE
-    };
-    gpio_config(&io_conf);
-    gpio_set_level(RELAY_GPIO_PIN, 0);
+    // Инициализация реле через выделенный модуль
+    relay_init();
 
     display_7seg_init();
     ky_006_init();
@@ -227,30 +214,29 @@ void system_state_init(i2c_master_dev_handle_t ds3231_dev) {
     if (s_ds3231_dev &&
         ds3231_read_rem_seconds(s_ds3231_dev, &saved_secs) == ESP_OK && saved_secs > 0) 
     {
-        bool should_restore = true; // По умолчанию разрешаем восстановление
+        bool should_restore = true;
 
         if (ds3231_read_last_timestamp(s_ds3231_dev, &last_ts) == ESP_OK &&
             ds3231_get_time(s_ds3231_dev, &now_ts) == ESP_OK) 
         {
-            // Проверяем разницу только если обе метки адекватные
             if (last_ts >= MIN_VALID_TIMESTAMP && now_ts >= MIN_VALID_TIMESTAMP) {
                 int64_t offline_duration = now_ts - last_ts;
                 ESP_LOGI(TAG_SYS, "Проверка времени простоя: прошлый=%lld, сейчас=%lld, пропущено=%lld сек.", 
                         last_ts, now_ts, offline_duration);
             } else {
-                ESP_LOGW(TAG_SYS, "⚠️ Метки времени RTC еще не синхронизированы с NTP. Доверяем текущему остатку сессии.");
+                ESP_LOGW(TAG_SYS, "⚠️ Метки времени RTC еще не синхронизированы с NTP.");
             }
         }
 
         if (should_restore) {
             g_remaining_seconds = (int)saved_secs;
             g_relay_state = true;
-            gpio_set_level(RELAY_GPIO_PIN, 1);
+            relay_set_state(true);
             ESP_LOGI(TAG_SYS, "🔥 ВОССТАНОВЛЕНИЕ СЕССИИ ИЗ DS3231! Замороженный остаток: %d сек.", g_remaining_seconds);
         } else {
             g_remaining_seconds = 0;
             g_relay_state = false;
-            gpio_set_level(RELAY_GPIO_PIN, 0);
+            relay_set_state(false);
             ds3231_write_rem_seconds(s_ds3231_dev, 0);
             ds3231_write_last_timestamp(s_ds3231_dev, 0);
         }
@@ -263,12 +249,13 @@ void system_state_add_credit(int amount) {
     if (amount <= 0) return;
 
     int32_t current_total_cash = 0;
+    int discounted_amount = (amount * 98) / 100; 
 
     if (xSemaphoreTake(g_state_mutex, portMAX_DELAY) == pdTRUE) {
-        g_balance += amount;
-        g_total_money += amount;
+        g_balance += amount;           
+        g_total_money += discounted_amount; 
 
-        int added_seconds = convert_soms_to_seconds(amount);
+        int added_seconds = convert_soms_to_seconds(amount); 
 
         if (!g_relay_state) {
             if (g_balance >= g_min_threshold_soms) {
@@ -413,12 +400,11 @@ void system_state_handle_mqtt_cmd(const char *topic, int topic_len, const char *
 
 void system_state_test_light(void) {
     if (xSemaphoreTake(g_state_mutex, portMAX_DELAY) == pdTRUE) {
-        // Устанавливаем ровно 60 секунд (1 минута)
         g_remaining_seconds = 60;
         
         if (!g_relay_state) {
             g_relay_state = true;
-            gpio_set_level(RELAY_GPIO_PIN, 1);
+            relay_set_state(true);
             ESP_LOGI(TAG_SYS, "⚡ ТЕСТОВЫЙ ЗАПУСК! Свет включен на 60 секунд.");
         }
 

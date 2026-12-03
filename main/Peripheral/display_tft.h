@@ -5,14 +5,7 @@
 #include <stdbool.h>
 #include "driver/gpio.h"
 #include "driver/spi_master.h"
-
-// Пины
-#define DISPLAY_SCL_PIN   GPIO_NUM_14
-#define DISPLAY_SDA_PIN   GPIO_NUM_23
-#define DISPLAY_RES_PIN   GPIO_NUM_4
-#define DISPLAY_DC_PIN    GPIO_NUM_26
-#define DISPLAY_CS_PIN    GPIO_NUM_5
-#define DISPLAY_BL_PIN    GPIO_NUM_15
+#include "hardware_config.h"
 
 #define DISPLAY_WIDTH     128
 #define DISPLAY_HEIGHT    160

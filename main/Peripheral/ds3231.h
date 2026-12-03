@@ -5,34 +5,26 @@
 #include <stdbool.h>
 #include "esp_err.h"
 #include "driver/i2c_master.h"
+#include "hardware_config.h" // Подключаем общие настройки пинов
 
 #define DS3231_I2C_ADDR 0x68
 
 /**
  * @brief Инициализация шины I2C и регистрация устройства DS3231.
+ * Пины SDA и SCL берутся автоматически из hardware_config.h
  * 
- * @param sda_pin GPIO для SDA (GPIO 33)
- * @param scl_pin GPIO для SCL (GPIO 32)
  * @param[out] out_dev Указатель на созданный дескриптор устройства
  * @return esp_err_t ESP_OK при успехе
  */
-esp_err_t ds3231_init(gpio_num_t sda_pin, gpio_num_t scl_pin, i2c_master_dev_handle_t *out_dev);
+esp_err_t ds3231_init(i2c_master_dev_handle_t *out_dev);
 
 /**
  * @brief Получить текущую метку времени UNIX (UTC) с DS3231.
- * 
- * @param dev Дескриптор устройства
- * @param[out] out_time Указатель для сохранения timestamp (секунды)
- * @return esp_err_t ESP_OK при успехе
  */
 esp_err_t ds3231_get_time(i2c_master_dev_handle_t dev, int64_t *out_time);
 
 /**
  * @brief Установить время DS3231 из метки времени UNIX (UTC).
- * 
- * @param dev Дескриптор устройства
- * @param unix_time Timestamp в секундах
- * @return esp_err_t ESP_OK при успехе
  */
 esp_err_t ds3231_set_time(i2c_master_dev_handle_t dev, int64_t unix_time);
 

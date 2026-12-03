@@ -4,14 +4,12 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 
+#include "hardware_config.h" // Подключаем централизованный файл пинов
 #include "system_state.h"
 #include "Peripheral/display_tft.h"
 #include "Peripheral/ds3231.h"
 #include "Networking_Services/wifi_app.h"
 #include "UI/ui_menu.h"
-
-#define I2C_SDA_PIN GPIO_NUM_33
-#define I2C_SCL_PIN GPIO_NUM_32
 
 static const char *TAG = "MAIN";
 
@@ -20,9 +18,9 @@ void app_main(void) {
     ESP_LOGI(TAG, "ESP-IDF: Старт системы");
     ESP_LOGI(TAG, "=========================================");
 
-    // 1. Инициализация DS3231 RTC
+    // 1. Инициализация DS3231 RTC (пины берутся автоматически из hardware_config.h)
     i2c_master_dev_handle_t ds3231_dev = NULL;
-    if (ds3231_init(I2C_SDA_PIN, I2C_SCL_PIN, &ds3231_dev) == ESP_OK) {
+    if (ds3231_init(&ds3231_dev) == ESP_OK) {
         ESP_LOGI(TAG, "DS3231 RTC успешно инициализирован.");
     } else {
         ESP_LOGE(TAG, "Ошибка инициализации DS3231 RTC!");

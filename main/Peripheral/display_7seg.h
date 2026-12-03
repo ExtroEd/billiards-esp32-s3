@@ -3,9 +3,7 @@
 
 #include <stdint.h>
 #include "driver/gpio.h"
-
-#define TM1637_CLK_PIN GPIO_NUM_22
-#define TM1637_DIO_PIN GPIO_NUM_21
+#include "hardware_config.h"
 
 /**
  * @brief Инициализация GPIO пинов TM1637

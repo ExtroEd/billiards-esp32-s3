@@ -37,16 +37,16 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base,
     } 
     else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
         s_current_mode = WIFI_APP_MODE_NONE;
-        if (s_retry_num < 20) { // Пробуем переподключиться до 20 раз
-            vTaskDelay(pdMS_TO_TICKS(2000));
-            esp_wifi_connect();
+        if (s_retry_num < 20) { 
             s_retry_num++;
             ESP_LOGW(TAG, "Попытка переподключения к Wi-Fi #%d...", s_retry_num);
+            // Запускаем переподключение без блокировки event loop task
+            esp_wifi_connect();
         } else {
             ESP_LOGE(TAG, "Не удалось переподключиться к Wi-Fi. Установка бита сбоя.");
             xEventGroupSetBits(s_wifi_event_group, WIFI_FAIL_BIT);
         }
-    } 
+    }
     else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t* event = (ip_event_got_ip_t*) event_data;
         ESP_LOGI(TAG, "Успешно получен IP-адрес: " IPSTR, IP2STR(&event->ip_info.ip));
@@ -84,6 +84,11 @@ static bool connect_to_wifi(const char *ssid, const char *pass) {
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
     ESP_ERROR_CHECK(esp_wifi_start());
 
+    // 🔽 Ограничиваем максимальную мощность передатчика (например, 11 dBm = 44)
+    // Значение измеряется в четвертях дБм. Максимум ~80 (20 dBm), 44 дает среднюю мощность 
+    // с меньшей нагрузкой на линию питания при сохранении отличной связи.
+    esp_wifi_set_max_tx_power(28);
+    
     EventBits_t bits = xEventGroupWaitBits(s_wifi_event_group,
             WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
             pdFALSE, pdFALSE, portMAX_DELAY); // Ждем до победного подключения

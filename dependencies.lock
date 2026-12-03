@@ -36,5 +36,5 @@ direct_dependencies:
 - espressif/qrcode
 - idf
 manifest_hash: ffe0247731f30c73539a7223ae26571cf302f95c48866b85001dfba6a1412bf8
-target: esp32
+target: esp32s3
 version: 3.0.0

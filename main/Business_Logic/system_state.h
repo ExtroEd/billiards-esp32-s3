@@ -2,12 +2,10 @@
 #define SYSTEM_STATE_H
 
 #include <stdint.h>
-#include <stdbool.h>
 #include "driver/gpio.h"
+#include "hardware_config.h"
 
 typedef struct i2c_master_dev_t *i2c_master_dev_handle_t;
-
-#define RELAY_GPIO_PIN GPIO_NUM_17
 
 void system_state_init(i2c_master_dev_handle_t ds3231_dev);
 void system_state_add_credit(int amount);

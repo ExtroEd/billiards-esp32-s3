@@ -13,14 +13,14 @@ static const char *TAG = "DS3231";
 static inline uint8_t bcd2bin(uint8_t val) { return val - 6 * (val >> 4); }
 static inline uint8_t bin2bcd(uint8_t val) { return val + 6 * (val / 10); }
 
-esp_err_t ds3231_init(gpio_num_t sda_pin, gpio_num_t scl_pin, i2c_master_dev_handle_t *out_dev)
+esp_err_t ds3231_init(i2c_master_dev_handle_t *out_dev)
 {
     if (!out_dev) return ESP_ERR_INVALID_ARG;
 
     i2c_master_bus_config_t bus_config = {
-        .i2c_port = I2C_NUM_0,
-        .sda_io_num = sda_pin,
-        .scl_io_num = scl_pin,
+        .i2c_port = I2C_MASTER_NUM,
+        .sda_io_num = I2C_MASTER_SDA_GPIO,
+        .scl_io_num = I2C_MASTER_SCL_GPIO,
         .clk_source = I2C_CLK_SRC_DEFAULT,
         .glitch_ignore_cnt = 7,
         .flags.enable_internal_pullup = true,
@@ -36,7 +36,7 @@ esp_err_t ds3231_init(gpio_num_t sda_pin, gpio_num_t scl_pin, i2c_master_dev_han
     i2c_device_config_t dev_config = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
         .device_address = DS3231_I2C_ADDR,
-        .scl_speed_hz = 100000, // 100 kHz
+        .scl_speed_hz = I2C_MASTER_FREQ_HZ,
     };
 
     err = i2c_master_bus_add_device(bus_handle, &dev_config, out_dev);
@@ -90,7 +90,6 @@ esp_err_t ds3231_get_time(i2c_master_dev_handle_t dev, int64_t *out_time)
     uint8_t reg = DS3231_REG_TIME;
     uint8_t data[7];
 
-    // Транзакция: запись 1 байта адреса регистра, потом считывание 7 байт времени
     esp_err_t err = i2c_master_transmit_receive(dev, &reg, 1, data, 7, 50);
     if (err != ESP_OK) {
         return err;
@@ -102,7 +101,7 @@ esp_err_t ds3231_get_time(i2c_master_dev_handle_t dev, int64_t *out_time)
         .tm_hour = bcd2bin(data[2] & 0x3F),
         .tm_mday = bcd2bin(data[4] & 0x3F),
         .tm_mon  = bcd2bin(data[5] & 0x1F) - 1,
-        .tm_year = bcd2bin(data[6]) + 100, // 2000+ -> +100 к 1900
+        .tm_year = bcd2bin(data[6]) + 100, 
         .tm_isdst = -1,
     };
 
@@ -130,7 +129,6 @@ esp_err_t ds3231_set_time(i2c_master_dev_handle_t dev, int64_t unix_time)
     esp_err_t err = i2c_master_transmit(dev, tx_buf, sizeof(tx_buf), 50);
     if (err != ESP_OK) return err;
 
-    // Сброс флага сбоя питания OSF после успешной записи
     uint8_t reg = DS3231_REG_STATUS;
     uint8_t status = 0;
     if (i2c_master_transmit_receive(dev, &reg, 1, &status, 1, 50) == ESP_OK) {
