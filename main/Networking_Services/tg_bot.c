@@ -70,7 +70,7 @@ void tg_bot_send_text(const char *chat_id, const char *text) {
 static void tg_async_report_task(void *pvParameters) {
     tg_task_param_t *param = (tg_task_param_t *)pvParameters;
     if (param) {
-        char report[400];
+        char report[512];
 
         bool relay_active = system_state_is_relay_active();
         int32_t total_cash = system_state_get_total_money();
@@ -78,21 +78,22 @@ static void tg_async_report_task(void *pvParameters) {
         int min_th = system_state_get_min_threshold();
         int rem_sec = system_state_get_remaining_seconds();
 
-        // ❌ Строка с "Текущим балансом" удалена
         snprintf(report, sizeof(report),
                  "<b>🎱 Отчёт: Стол №%d</b>\n\n"
                  "%s <b>Статус света:</b> %s\n"
                  "⏱️ <b>Остаток времени:</b> %02d мин %02d сек\n"
                  "💰 <b>Касса (всего):</b> %ld сом\n"
                  "⚙️ <b>Тариф за 1 час:</b> %d сом\n"
-                 "🎯 <b>Мин. старт:</b> %d сом",
+                 "🎯 <b>Мин. старт:</b> %d сом\n"
+                 "📦 <b>Прошивка:</b> %s",
                  TABLE_NUMBER,
                  relay_active ? "🟢" : "🔴",
                  relay_active ? "ВКЛЮЧЁН (Идёт игра)" : "ВЫКЛЮЧЁН (Свободен)",
                  rem_sec / 60, rem_sec % 60,
                  (long)total_cash,
                  price_1h,
-                 min_th);
+                 min_th,
+                 FW_VERSION);
 
         tg_bot_send_text(param->chat_id, report);
         free(param);

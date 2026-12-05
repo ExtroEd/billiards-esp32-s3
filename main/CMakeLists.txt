@@ -4,6 +4,7 @@ idf_component_register(
         "Business_Logic/system_state.c"
         "Business_Logic/cmd_handler.c"
         "Networking_Services/app_mqtt_client.c"
+        "Networking_Services/ota_updater.c"
         "Networking_Services/tg_bot.c"
         "Networking_Services/wifi_app.c"
         "Peripheral/display_7seg.c"
@@ -20,12 +21,14 @@ idf_component_register(
         "Peripheral"
         "UI"
     REQUIRES 
+        app_update
         cjson
         esp-tls
         esp_event 
         esp_wifi 
         esp_timer
         esp_http_client
+        esp_https_ota
         esp_driver_gpio
         esp_driver_ledc
         esp_driver_spi

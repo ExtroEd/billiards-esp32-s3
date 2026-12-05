@@ -5,6 +5,7 @@
 #include "esp_event.h"
 #include "mqtt_client.h"
 #include "esp_crt_bundle.h"
+#include "ota_updater.h"
 
 static const char *TAG = "MQTT_CLIENT";
 
@@ -21,6 +22,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
     case MQTT_EVENT_CONNECTED:
         ESP_LOGI(TAG, "Успешно подключились к EMQX!");
         s_is_connected = true;
+        ota_confirm_current_firmware();
 
         // 1. Динамическая личная подписка стола
         char personal_cmd_topic[64];

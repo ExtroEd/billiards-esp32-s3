@@ -1,6 +1,8 @@
 #include "cmd_handler.h"
 #include "system_state.h"
+#include "secrets.h"
 #include "Networking_Services/tg_bot.h"
+#include "Networking_Services/ota_updater.h"
 #include "cJSON.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -106,6 +108,47 @@ static void mqtt_cmd_worker_task(void *pvParameters) {
                             snprintf(msg_buf, sizeof(msg_buf),
                                      "⚡ <b>Стол №%d:</b> Свет включен в тестовом режиме на 1 минуту.", TABLE_NUMBER);
                             tg_bot_send_text(req_by->valuestring, msg_buf);
+                        }
+                    }
+                    // 8. Удалённое OTA-обновление прошивки
+                    else if (strcmp(evt, "OTA_UPDATE") == 0) {
+                        const char *ota_url = SECRET_OTA_FIRMWARE_URL;
+
+                        cJSON *url_item = cJSON_GetObjectItem(root, "url");
+                        if (url_item && cJSON_IsString(url_item) && url_item->valuestring[0] != '\0') {
+                            ota_url = url_item->valuestring;
+                        }
+
+                        if (!ota_url || ota_url[0] == '\0') {
+                            ESP_LOGE(TAG_CMD, "URL прошивки не задан!");
+                            cJSON *req_by = cJSON_GetObjectItem(root, "requestedBy");
+                            if (req_by && cJSON_IsString(req_by)) {
+                                char err_buf[192];
+                                snprintf(err_buf, sizeof(err_buf),
+                                         "❌ <b>Стол №%d:</b> Не задан URL прошивки.", TABLE_NUMBER);
+                                tg_bot_send_text(req_by->valuestring, err_buf);
+                            }
+                            cJSON_Delete(root);
+                            continue;
+                        }
+
+                        ESP_LOGW(TAG_CMD, "Запуск OTA по команде из URL: %s", ota_url);
+
+                        cJSON *req_by = cJSON_GetObjectItem(root, "requestedBy");
+                        if (req_by && cJSON_IsString(req_by)) {
+                            char msg_buf[192];
+                            snprintf(msg_buf, sizeof(msg_buf),
+                                     "🔄 <b>Стол №%d:</b> Начинаю OTA-обновление прошивки...", TABLE_NUMBER);
+                            tg_bot_send_text(req_by->valuestring, msg_buf);
+                        }
+
+                        esp_err_t err = ota_start_update(ota_url);
+                        if (err != ESP_OK && req_by && cJSON_IsString(req_by)) {
+                            char err_buf[192];
+                            snprintf(err_buf, sizeof(err_buf),
+                                     "❌ <b>Стол №%d:</b> Не удалось запустить OTA (%s).",
+                                     TABLE_NUMBER, esp_err_to_name(err));
+                            tg_bot_send_text(req_by->valuestring, err_buf);
                         }
                     }
                 }

@@ -30,7 +30,7 @@
   },
   "idf.flashType": "UART",
   "idf.currentSetup": "E:\\Programming\\esp\\.espressif\\v6.1\\esp-idf",
-  "idf.port": "COM7",
+  "idf.port": "COM8",
   "idf.openOcdConfigs": [
     "board/esp32s3-builtin.cfg"
   ]
