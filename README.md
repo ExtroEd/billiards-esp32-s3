@@ -17,9 +17,9 @@
 
 ## 🌟 Overview
 
-This project is a complete production-ready embedded and cloud solution designed to automate commercial billiard tables. It bridges the physical hardware (**ESP32**) with a serverless cloud backend (**Cloudflare Workers**) and a remote management interface (**Telegram Bot** via **EMQX MQTT broker**). 
+This project is a complete production-ready embedded and cloud solution designed to automate commercial billiard tables. It bridges the physical hardware (**ESP32-S3**) with a serverless cloud backend (**Cloudflare Workers**) and a remote management interface (**Telegram Bot** via **EMQX MQTT broker**). 
 
-The system handles real-time game timers, hardware relay switching for table illumination, secure QR-code/cashless payments, role-based access control, and offline session state recovery using an external RTC module.
+The system handles real-time game timers, hardware relay switching for table illumination, secure QR-code/cashless payments, role-based access control, Over-The-Air (OTA) firmware updates, and offline session state recovery using an external RTC module.
 
 ---
 
@@ -35,16 +35,15 @@ The system handles real-time game timers, hardware relay switching for table ill
 └────────────────────────┘                      └──────────────────┘
                                                          │
                                                          ▼
-                                                ┌──────────────────┐
-                                                │   ESP32 Device   │
-                                                │  (ESP-IDF / C)   │
-                                                └──────────────────┘
-
+                                                ┌───────────────────┐
+                                                │   ESP32-S3 Device │
+                                                │  (ESP-IDF / C)    │
+                                                └───────────────────┘
 ```
 
 1. **Payments**: Users pay via a QR payment system (Finik), triggering a secure webhook to the **Cloudflare Worker**.
-2. **Command Dispatch**: The Worker publishes an MQTT command (`PAYMENT_SUCCESS`, `RESET_SESSION`, etc.) over WebSockets (WSS) to the **EMQX Broker**.
-3. **Hardware Execution**: The **ESP32** (running **ESP-IDF**) receives the command, activates the relay for the table lights, manages the countdown timer, and drives local displays.
+2. **Command Dispatch**: The Worker publishes an MQTT command (`PAYMENT_SUCCESS`, `RESET_SESSION`, `OTA_UPDATE`, etc.) over WebSockets (WSS) to the **EMQX Broker**.
+3. **Hardware Execution**: The **ESP32-S3** (running **ESP-IDF**) receives the command, activates the relay for the table lights, manages the countdown timer, drives local displays, or performs remote OTA firmware updates.
 4. **Offline Resilience**: In case of power outages or network disconnections, the onboard **DS3231 RTC** and **NVS flash** preserve session integrity and remaining time.
 
 ---
@@ -53,16 +52,14 @@ The system handles real-time game timers, hardware relay switching for table ill
 
 ### Embedded Hardware & Firmware (`/main`)
 
-* **Microcontroller:** ESP32 (Xtensa Dual-Core)
+* **Microcontroller:** ESP32-S3 (Xtensa LX7 Dual-Core)
 * **SDK / Framework:** [ESP-IDF v6.1](https://docs.espressif.com/projects/esp-idf/) (C language)
 * **Peripherals & Drivers:**
-* DS3231 Real-Time Clock (I2C) for offline time tracking
-* 7-segment displays & TFT screens (SPI/GPIO) for local timers & animations
-* KY-006 Active/Passive Buzzer for cyberpunk warning melodies (LEDC PWM)
-* Hardware Relays for high-voltage light switching
-
-
-* **Networking:** FreeRTOS tasks, MQTT client (ESP-MQTT over WSS), SNTP time synchronization, and embedded HTTP/Web server.
+  * DS3231 Real-Time Clock (I2C) for offline time tracking
+  * 7-segment displays & TFT screens (SPI/GPIO) for local timers & animations
+  * KY-006 Active/Passive Buzzer for cyberpunk warning melodies (LEDC PWM)
+  * Hardware Relays for high-voltage light switching
+* **Networking & Services:** FreeRTOS tasks, MQTT client (ESP-MQTT over WSS), Over-The-Air (OTA) firmware updates, SNTP time synchronization, and embedded HTTP/Web server.
 
 ### Cloud Backend (`/worker`)
 
@@ -78,49 +75,45 @@ The system handles real-time game timers, hardware relay switching for table ill
 ```text
 ├── main/
 │   ├── Business_Logic/       # System state management, command dispatcher
-│   ├── Networking_Services/  # MQTT client, Wi-Fi manager, Telegram bot interface, Web server
+│   ├── Networking_Services/  # MQTT client, Wi-Fi manager, OTA updates, Telegram bot interface, Web server
 │   ├── Peripheral/           # DS3231 RTC, 7-segment & TFT displays, Buzzer (KY-006)
 │   ├── UI/                   # Menu renderer, custom fonts
 │   └── main.c                # Entry point
-├── partitions.csv            # Custom flash partition table
+├── web/                      # Embedded HTML assets
+├── partitions.csv            # Custom flash partition table (with OTA support)
 └── CMakeLists.txt            # ESP-IDF component registry & build config
-
 ```
 
 ---
 
 ## 🚀 Getting Started (Firmware Build)
 
-Ensure you have the [ESP-IDF v6.1 SDK](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/) installed on your machine.
+Ensure you have the [ESP-IDF v6.1 SDK](https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/get-started/index.html) installed on your machine.
 
 1. **Clone the repository:**
+
 ```bash
-git clone [https://github.com/your-username/billiards-controller.git](https://github.com/your-username/billiards-controller.git)
+git clone https://github.com/ExtroEd/billiards-esp32-s3.git
 cd billiards-controller
-
 ```
-
 
 2. **Configure the project target:**
+
 ```bash
-idf.py set-target esp32
-
+idf.py set-target esp32s3
 ```
-
 
 3. **Build the firmware:**
+
 ```bash
 idf.py build
-
 ```
 
+4. **Flash to your ESP32-S3 device and monitor logs:**
 
-4. **Flash to your ESP32 device and monitor logs:**
 ```bash
 idf.py -p PORT flash monitor
-
 ```
-
 
 *(Replace `PORT` with your device port, e.g., `/dev/ttyUSB0` or `COM3`)*
 
@@ -128,4 +121,4 @@ idf.py -p PORT flash monitor
 
 ## 📄 License
 
-This project is open-source and available under the [GNU GPLv3 License](https://www.google.com/search?q=LICENSE).
+This project is open-source and available under the [GNU GPLv3 License](LICENSE).

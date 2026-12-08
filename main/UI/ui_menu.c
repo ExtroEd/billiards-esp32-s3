@@ -18,7 +18,6 @@ void ui_menu_init(void) {
     display_tft_fill_rect(0, 0, 128, 16, COLOR_BLUE);
     display_tft_draw_string(10, 4, "Состояние", COLOR_WHITE, COLOR_BLUE);
 
-    const int item_height = 12;
     const int row_step = 14;
     const int start_y = 19;
 
