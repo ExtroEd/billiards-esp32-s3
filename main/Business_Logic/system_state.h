@@ -23,5 +23,6 @@ void system_state_init_sntp(void);
 void system_state_handle_mqtt_cmd(const char *topic, int topic_len, const char *data, int data_len);
 bool system_state_is_rtc_ok(void);
 void system_state_test_light(void);
+void system_state_test_light_seconds(int seconds);
 
 #endif // SYSTEM_STATE_H

@@ -398,15 +398,20 @@ void system_state_handle_mqtt_cmd(const char *topic, int topic_len, const char *
     cmd_handler_handle_mqtt_cmd(topic, topic_len, data, data_len);
 }
 
-void system_state_test_light(void) {
+void system_state_test_light_seconds(int seconds) {
+    if (seconds <= 0) {
+        seconds = 60;
+    }
+
     if (xSemaphoreTake(g_state_mutex, portMAX_DELAY) == pdTRUE) {
-        g_remaining_seconds = 60;
-        
+        g_remaining_seconds = seconds;
+        s_warning_played = false;
+
         if (!g_relay_state) {
             g_relay_state = true;
             relay_set_state(true);
-            ESP_LOGI(TAG_SYS, "⚡ ТЕСТОВЫЙ ЗАПУСК! Свет включен на 60 секунд.");
         }
+        ESP_LOGI(TAG_SYS, "⚡ ТЕСТОВЫЙ ЗАПУСК! Свет включен на %d сек.", g_remaining_seconds);
 
         if (s_ds3231_dev) {
             ds3231_write_rem_seconds(s_ds3231_dev, (int32_t)g_remaining_seconds);
@@ -418,4 +423,8 @@ void system_state_test_light(void) {
         xSemaphoreGive(g_state_mutex);
     }
     display_tft_wake();
+}
+
+void system_state_test_light(void) {
+    system_state_test_light_seconds(60);
 }

@@ -97,16 +97,25 @@ static void mqtt_cmd_worker_task(void *pvParameters) {
                             }
                         }
                     }
-                    // 7. Тестовое включение света на 1 минуту без оплаты
+                    // 7. Тестовое включение света на N минут (по умолчанию 1 минута) без оплаты
                     else if (strcmp(evt, "TEST_LIGHT") == 0) {
-                        system_state_test_light();
-                        ESP_LOGW(TAG_CMD, "Выполнен тестовый запуск света на 60 сек!");
+                        int minutes = 1;
+                        cJSON *min_item = cJSON_GetObjectItem(root, "minutes");
+                        if (min_item && cJSON_IsNumber(min_item) && min_item->valueint > 0) {
+                            minutes = min_item->valueint;
+                        }
+
+                        int duration_sec = minutes * 60;
+                        system_state_test_light_seconds(duration_sec); // или system_state_test_light_minutes(minutes)
+
+                        ESP_LOGW(TAG_CMD, "Выполнен тестовый запуск света на %d мин (%d сек)!", minutes, duration_sec);
 
                         cJSON *req_by = cJSON_GetObjectItem(root, "requestedBy");
                         if (req_by && cJSON_IsString(req_by)) {
-                            char msg_buf[128];
+                            char msg_buf[160];
                             snprintf(msg_buf, sizeof(msg_buf),
-                                     "⚡ <b>Стол №%d:</b> Свет включен в тестовом режиме на 1 минуту.", TABLE_NUMBER);
+                                    "⚡ <b>Стол №%d:</b> Свет включен в тестовом режиме на %d мин.",
+                                    TABLE_NUMBER, minutes);
                             tg_bot_send_text(req_by->valuestring, msg_buf);
                         }
                     }
