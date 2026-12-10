@@ -66,6 +66,11 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 
 esp_err_t mqtt_app_start(void)
 {
+    if (s_client != NULL) {
+        ESP_LOGI(TAG, "MQTT клиент уже создан, инициируем переподключение...");
+        return esp_mqtt_client_reconnect(s_client);
+    }
+
     esp_mqtt_client_config_t mqtt_cfg = {
         .broker.address.uri = MQTT_BROKER_URI,
         .broker.verification.crt_bundle_attach = esp_crt_bundle_attach,
@@ -75,7 +80,8 @@ esp_err_t mqtt_app_start(void)
                 .password = MQTT_PASS,
             },
         },
-        .session.keepalive = 60, // ⏱️ Проверка связи каждые 60 секунд
+        .session.keepalive = 60,
+        .network.reconnect_timeout_ms = 5000,
         .task.stack_size = 6144,
         .task.priority = 5,
     };

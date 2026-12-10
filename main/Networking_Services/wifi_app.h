@@ -15,6 +15,8 @@ typedef enum {
  */
 void wifi_app_init(void);
 
+void wifi_app_force_reconnect(void);
+
 /**
  * @brief Проверка статуса подключения к роутеру (true - ОК, false - НЕТ)
  */
