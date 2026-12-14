@@ -23,11 +23,15 @@ The system handles real-time game timers, hardware relay switching for table ill
 
 ---
 
+## 🔌 Wiring & Schematic
+
+<p align="center">
+  <img src="docs/schematic.png" alt="Wiring diagram for a billiard room circuit board" width="750" />
+</p>
+
+---
+
 ## 🏗️ System Architecture & Data Flow
-
-![System Schematic](docs/schematic.png)
-
-[Hardware & System Schematic](docs/schematic.png)
 
 ```text
  [ Client / Finik QR Pay ] 
