@@ -25,6 +25,10 @@ The system handles real-time game timers, hardware relay switching for table ill
 
 ## 🏗️ System Architecture & Data Flow
 
+![System Schematic](docs/schematic.png)
+
+[Hardware & System Schematic](docs/schematic.png)
+
 ```text
  [ Client / Finik QR Pay ] 
             │ (Webhook)
@@ -79,7 +83,6 @@ The system handles real-time game timers, hardware relay switching for table ill
 │   ├── Peripheral/           # DS3231 RTC, 7-segment & TFT displays, Buzzer (KY-006)
 │   ├── UI/                   # Menu renderer, custom fonts
 │   └── main.c                # Entry point
-├── web/                      # Embedded HTML assets
 ├── partitions.csv            # Custom flash partition table (with OTA support)
 └── CMakeLists.txt            # ESP-IDF component registry & build config
 ```
